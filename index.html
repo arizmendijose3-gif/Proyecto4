@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Momento de Inercia en Viga con Cavidades</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        
+        .visualization {
+            flex: 3;
+            min-width: 500px;
+            padding: 15px;
+        }
+        
+        .controls {
+            flex: 2;
+            min-width: 300px;
+            padding: 15px;
+            border-left: 2px solid #eaeaea;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .control-group h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .slider-container {
+            margin-bottom: 15px;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .slider-label span:last-child {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        button:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        #results {
+            background-color: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        
+        #results h3 {
+            color: #1e40af;
+            margin-bottom: 15px;
+        }
+        
+        .result-value {
+            font-weight: bold;
+            color: #1e40af;
+        }
+        
+        /* Panel de información fija (sin QR) */
+        .info-panel-fixed {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px solid #dee2e6;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 25px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .info-panel-fixed h3 {
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #667eea;
+            text-align: center;
+            font-size: 1.4rem;
+        }
+        
+        .student-info-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0;
+        }
+        
+        .student-info {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .student-info h4 {
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .student-info p {
+            margin: 12px 0;
+            color: #37474f;
+            font-size: 1.05rem;
+            line-height: 1.5;
+        }
+        
+        .student-info strong {
+            color: #1e40af;
+            min-width: 140px;
+            display: inline-block;
+        }
+        
+        .project-description {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #dee2e6;
+        }
+        
+        .project-description h4 {
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+        
+        .project-description p {
+            color: #455a64;
+            line-height: 1.6;
+            text-align: justify;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+            background-color: #f8f9fa;
+        }
+        
+        @media (max-width: 900px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .controls {
+                border-left: none;
+                border-top: 2px solid #eaeaea;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Simulador: Momento de Inercia en Viga con Cavidades</h1>
+            <p>Modelo matemático basado en integrales múltiples - Proyecto 4</p>
+        </div>
+        
+        <div class="content">
+            <div class="visualization">
+                <div id="plot2d" style="width:100%; height:500px;"></div>
+                <div id="results">
+                    <h3>Resultados del Cálculo</h3>
+                    <p>Momento de Inercia (I): <span id="inertia-value" class="result-value">0.00</span> cm⁴</p>
+                    <p>Área de la sección: <span id="area-value" class="result-value">0.00</span> cm²</p>
+                    <p>Número de cavidades: <span id="cavities-value" class="result-value">0</span></p>
+                    <p>Posición del eje: (<span id="axis-x" class="result-value">0.00</span>, 
+                       <span id="axis-y" class="result-value">0.00</span>) cm</p>
+                </div>
+                
+                <!-- PANEL DE INFORMACIÓN FIJA (SIN QR) -->
+                <div class="info-panel-fixed">
+                    <h3>📋 Información del Proyecto</h3>
+                    
+                    <div class="student-info-container">
+                        <div class="student-info">
+                            <h4>Información del Estudiante</h4>
+                            <p><strong>Nombre:</strong> José Manuel Arizmendi Varela</p>
+                            <p><strong>Nombre:</strong> Pablo Braulio Pacheco Vázquez</p>
+                            <p><strong>Materia:</strong> Cálculo de Varias Variables</p>
+                            <p><strong>Docente:</strong> García Lara Javier</p>
+                            <p><strong>Fecha:</strong> 01/Diciembre/2025</p>
+                            <p><strong>Proyecto:</strong> #4 - Momento de Inercia en Viga con Cavidades Irregulares</p>
+                        </div>
+                    </div>
+                    
+                    <div class="project-description">
+                        <h4>Descripción del Proyecto</h4>
+                        <p>
+                            Este simulador calcula el momento de inercia de una viga con cavidades irregulares 
+                            usando integrales múltiples. Permite visualizar cómo cambia la resistencia a la flexión 
+                            cuando se modifican las dimensiones de la viga, la posición del eje de rotación y el 
+                            número/tamaño de cavidades. El modelo matemático implementa el teorema de ejes paralelos 
+                            para calcular el momento de inercia total restando la contribución de cada cavidad. 
+                            Desarrollado como parte de la actividad integradora de la materia Cálculo de Varias Variables.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <h3>Dimensiones de la Viga</h3>
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Ancho de la viga</span>
+                            <span id="width-value">10.0 cm</span>
+                        </div>
+                        <input type="range" id="width-slider" min="5" max="20" step="0.1" value="10">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Alto de la viga</span>
+                            <span id="height-value">20.0 cm</span>
+                        </div>
+                        <input type="range" id="height-slider" min="10" max="30" step="0.1" value="20">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Posición del Eje de Rotación</h3>
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Posición X del eje</span>
+                            <span id="axis-x-value">5.0 cm</span>
+                        </div>
+                        <input type="range" id="axis-x-slider" min="0" max="10" step="0.1" value="5">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Posición Y del eje</span>
+                            <span id="axis-y-value">10.0 cm</span>
+                        </div>
+                        <input type="range" id="axis-y-slider" min="0" max="20" step="0.1" value="10">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Control de Cavidades</h3>
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Radio de cavidad circular</span>
+                            <span id="cavity-radius-value">2.0 cm</span>
+                        </div>
+                        <input type="range" id="cavity-radius-slider" min="0.5" max="5" step="0.1" value="2">
+                    </div>
+                    
+                    <div class="button-group">
+                        <button id="add-cavity-btn">Agregar Cavidad</button>
+                        <button id="remove-cavity-btn">Remover Cavidad</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Modelo Matemático</h3>
+                    <p><strong>Fórmula del Momento de Inercia:</strong></p>
+                    <p style="text-align: center; font-family: monospace; margin: 10px 0; background: white; padding: 10px; border-radius: 5px;">
+                        I = ∫∫ r² dA - Σ(I<sub>cav</sub> + A<sub>cav</sub>·d²)
+                    </p>
+                    <p><strong>Teorema de ejes paralelos:</strong></p>
+                    <p style="text-align: center; font-family: monospace; background: white; padding: 10px; border-radius: 5px;">
+                        I = I<sub>cm</sub> + A·d²
+                    </p>
+                    <p style="margin-top: 10px;"><strong>Donde:</strong> I = momento de inercia, A = área, d = distancia al eje</p>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Instrucciones de Uso</h3>
+                    <ol style="padding-left: 20px; margin-bottom: 10px;">
+                        <li>Ajusta las dimensiones de la viga con los primeros sliders</li>
+                        <li>Cambia la posición del eje de rotación</li>
+                        <li>Modifica el radio de las cavidades circulares</li>
+                        <li>Agrega o remueve cavidades</li>
+                        <li>Observa cómo cambia el momento de inercia</li>
+                    </ol>
+                    <p><strong>Nota:</strong> La viga es de material homogéneo, las cavidades reducen el área y afectan la distribución de masa.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Simulador desarrollado para la actividad integradora de Cálculo de Varias Variables</p>
+            <p>© 2025 - José Manuel Arizmendi Varela & Pablo Braulio Pacheco Vázquez</p>
+        </div>
+    </div>
+
+    <script>
+        // Datos iniciales de la viga
+        let beamData = {
+            width: 10.0,
+            height: 20.0,
+            axisX: 5.0,
+            axisY: 10.0,
+            cavities: [
+                {type: 'circle', x: 3, y: 10, r: 2},
+                {type: 'rectangle', x: 7, y: 5, width: 2.5, height: 3}
+            ]
+        };
+        
+        // Inicializar gráfico
+        function initPlot() {
+            updatePlot();
+        }
+        
+        // Actualizar gráfico
+        function updatePlot() {
+            // Calcular momento de inercia
+            let results = calculateInertia();
+            
+            // Actualizar resultados
+            document.getElementById('inertia-value').textContent = results.inertia.toFixed(2);
+            document.getElementById('area-value').textContent = results.area.toFixed(2);
+            document.getElementById('cavities-value').textContent = beamData.cavities.length;
+            document.getElementById('axis-x').textContent = beamData.axisX.toFixed(2);
+            document.getElementById('axis-y').textContent = beamData.axisY.toFixed(2);
+            
+            // Crear trazas para Plotly
+            let traces = [];
+            
+            // Traza para la viga (rectángulo)
+            traces.push({
+                x: [0, beamData.width, beamData.width, 0, 0],
+                y: [0, 0, beamData.height, beamData.height, 0],
+                fill: 'toself',
+                fillcolor: 'rgba(128, 128, 128, 0.7)',
+                line: {color: 'black', width: 2},
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Viga'
+            });
+            
+            // Trazas para cavidades
+            beamData.cavities.forEach((cav, i) => {
+                if (cav.type === 'circle') {
+                    // Crear puntos para círculo
+                    let points = 50;
+                    let xPoints = [];
+                    let yPoints = [];
+                    
+                    for (let j = 0; j <= points; j++) {
+                        let angle = (j / points) * 2 * Math.PI;
+                        xPoints.push(cav.x + cav.r * Math.cos(angle));
+                        yPoints.push(cav.y + cav.r * Math.sin(angle));
+                    }
+                    
+                    traces.push({
+                        x: xPoints,
+                        y: yPoints,
+                        fill: 'toself',
+                        fillcolor: 'white',
+                        line: {color: 'red', width: 1.5},
+                        type: 'scatter',
+                        mode: 'lines',
+                        name: `Cavidad ${i+1}`
+                    });
+                } else if (cav.type === 'rectangle') {
+                    traces.push({
+                        x: [cav.x - cav.width/2, cav.x + cav.width/2, 
+                            cav.x + cav.width/2, cav.x - cav.width/2, cav.x - cav.width/2],
+                        y: [cav.y - cav.height/2, cav.y - cav.height/2,
+                            cav.y + cav.height/2, cav.y + cav.height/2, cav.y - cav.height/2],
+                        fill: 'toself',
+                        fillcolor: 'white',
+                        line: {color: 'red', width: 1.5},
+                        type: 'scatter',
+                        mode: 'lines',
+                        name: `Cavidad ${i+1}`
+                    });
+                }
+            });
+            
+            // Traza para el eje de rotación
+            traces.push({
+                x: [beamData.axisX],
+                y: [beamData.axisY],
+                mode: 'markers',
+                marker: {
+                    symbol: 'x',
+                    size: 15,
+                    color: 'blue',
+                    line: {width: 2}
+                },
+                name: 'Eje de rotación'
+            });
+            
+            // Configuración del layout
+            let layout = {
+                title: 'Sección Transversal de la Viga',
+                xaxis: {
+                    title: 'Ancho (cm)',
+                    range: [-1, beamData.width + 1],
+                    scaleanchor: 'y'
+                },
+                yaxis: {
+                    title: 'Alto (cm)',
+                    range: [-1, beamData.height + 1]
+                },
+                showlegend: true,
+                legend: {
+                    x: 1.02,
+                    y: 1
+                },
+                autosize: true,
+                margin: {l: 50, r: 50, b: 50, t: 50, pad: 4},
+                paper_bgcolor: 'white',
+                plot_bgcolor: 'white'
+            };
+            
+            // Dibujar gráfico
+            Plotly.newPlot('plot2d', traces, layout);
+        }
+        
+        // Calcular momento de inercia
+        function calculateInertia() {
+            // Inercia de viga sólida rectangular
+            let I_solid = (beamData.width * Math.pow(beamData.height, 3)) / 12;
+            
+            // Ajustar por posición del eje (teorema de ejes paralelos)
+            let areaBeam = beamData.width * beamData.height;
+            let dx = beamData.axisX - beamData.width/2;
+            let dy = beamData.axisY - beamData.height/2;
+            let d2 = dx*dx + dy*dy;
+            I_solid += areaBeam * d2;
+            
+            // Restar contribución de cavidades
+            let totalArea = areaBeam;
+            let I_total = I_solid;
+            
+            beamData.cavities.forEach(cav => {
+                let I_cav = 0;
+                let A_cav = 0;
+                
+                if (cav.type === 'circle') {
+                    A_cav = Math.PI * cav.r * cav.r;
+                    I_cav = (Math.PI * Math.pow(cav.r, 4)) / 4;
+                } else if (cav.type === 'rectangle') {
+                    A_cav = cav.width * cav.height;
+                    I_cav = (cav.width * Math.pow(cav.height, 3)) / 12;
+                }
+                
+                // Teorema de ejes paralelos para cavidad
+                let dx_cav = cav.x - beamData.axisX;
+                let dy_cav = cav.y - beamData.axisY;
+                let d2_cav = dx_cav*dx_cav + dy_cav*dy_cav;
+                I_cav += A_cav * d2_cav;
+                
+                // Restar cavidad
+                I_total -= I_cav;
+                totalArea -= A_cav;
+            });
+            
+            return {
+                inertia: I_total,
+                area: totalArea
+            };
+        }
+        
+        // Event listeners para sliders
+        document.getElementById('width-slider').addEventListener('input', function(e) {
+            let value = parseFloat(e.target.value);
+            beamData.width = value;
+            document.getElementById('width-value').textContent = value.toFixed(1) + ' cm';
+            
+            // Ajustar límite del slider del eje X
+            document.getElementById('axis-x-slider').max = value;
+            updatePlot();
+        });
+        
+        document.getElementById('height-slider').addEventListener('input', function(e) {
+            let value = parseFloat(e.target.value);
+            beamData.height = value;
+            document.getElementById('height-value').textContent = value.toFixed(1) + ' cm';
+            
+            // Ajustar límite del slider del eje Y
+            document.getElementById('axis-y-slider').max = value;
+            updatePlot();
+        });
+        
+        document.getElementById('axis-x-slider').addEventListener('input', function(e) {
+            let value = parseFloat(e.target.value);
+            beamData.axisX = value;
+            document.getElementById('axis-x-value').textContent = value.toFixed(1) + ' cm';
+            updatePlot();
+        });
+        
+        document.getElementById('axis-y-slider').addEventListener('input', function(e) {
+            let value = parseFloat(e.target.value);
+            beamData.axisY = value;
+            document.getElementById('axis-y-value').textContent = value.toFixed(1) + ' cm';
+            updatePlot();
+        });
+        
+        document.getElementById('cavity-radius-slider').addEventListener('input', function(e) {
+            let value = parseFloat(e.target.value);
+            document.getElementById('cavity-radius-value').textContent = value.toFixed(1) + ' cm';
+            
+            // Actualizar radio de la primera cavidad circular
+            for (let cav of beamData.cavities) {
+                if (cav.type === 'circle') {
+                    cav.r = value;
+                    break;
+                }
+            }
+            updatePlot();
+        });
+        
+        // Botones para agregar/remover cavidades
+        document.getElementById('add-cavity-btn').addEventListener('click', function() {
+            // Tipos de cavidades
+            let types = ['circle', 'rectangle'];
+            let type = types[Math.floor(Math.random() * types.length)];
+            
+            let newCavity;
+            
+            if (type === 'circle') {
+                newCavity = {
+                    type: 'circle',
+                    x: Math.random() * (beamData.width - 4) + 2,
+                    y: Math.random() * (beamData.height - 4) + 2,
+                    r: Math.random() * 2 + 1
+                };
+            } else {
+                newCavity = {
+                    type: 'rectangle',
+                    x: Math.random() * (beamData.width - 4) + 2,
+                    y: Math.random() * (beamData.height - 4) + 2,
+                    width: Math.random() * 2 + 1.5,
+                    height: Math.random() * 2 + 1.5
+                };
+            }
+            
+            beamData.cavidades.push(newCavity);
+            updatePlot();
+        });
+        
+        document.getElementById('remove-cavity-btn').addEventListener('click', function() {
+            if (beamData.cavidades.length > 0) {
+                beamData.cavidades.pop();
+                updatePlot();
+            }
+        });
+        
+        // Inicializar
+        window.onload = function() {
+            // Actualizar valores iniciales
+            document.getElementById('width-value').textContent = beamData.width.toFixed(1) + ' cm';
+            document.getElementById('height-value').textContent = beamData.height.toFixed(1) + ' cm';
+            document.getElementById('axis-x-value').textContent = beamData.axisX.toFixed(1) + ' cm';
+            document.getElementById('axis-y-value').textContent = beamData.axisY.toFixed(1) + ' cm';
+            
+            // Inicializar gráfico
+            initPlot();
+        };
+    </script>
+</body>
+</html>
